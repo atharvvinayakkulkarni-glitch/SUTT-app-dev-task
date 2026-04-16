@@ -1,181 +1,131 @@
-import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
-import React from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import React, { useState, useCallback } from "react";
+import { Text, View, StyleSheet, FlatList } from "react-native";
+import { useFocusEffect } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import UserCard from "../components/UserCard";
+import ScreenNavArrows from "../components/ScreenNavArrows";
 
-import { ExternalLink } from '@/components/external-link';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Collapsible } from '@/components/ui/collapsible';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+const DEFAULT_USERS = [
+  {
+    id: "1",
+    name: "Alice Johnson",
+    role: "Software Engineer",
+    description: "Alice loves building scalable backend systems in Node.js and exploring cloud infrastructure.",
+    color: "#4F46E5", 
+  },
+  {
+    id: "2",
+    name: "Bob Smith",
+    role: "Product Designer",
+    description: "Bob is passionate about user experience, accessibility, and creating beautiful minimalist interfaces.",
+    color: "#E11D48",
+  },
+  {
+    id: "3",
+    name: "Charlie Davis",
+    role: "Data Scientist",
+    description: "Charlie spends his days training machine learning models and creating data visualizations in Python.",
+    color: "#059669", 
+  },
+  {
+    id: "4",
+    name: "Diana Prince",
+    role: "Project Manager",
+    description: "Diana keeps the team on track, manages sprints, and ensures we deliver features on time.",
+    color: "#D97706",
+  },
+  {
+    id: "5",
+    name: "Evan Wright",
+    role: "Mobile Developer",
+    description: "Evan is a React Native enthusiast who builds smooth, cross-platform mobile apps.",
+    color: "#0284C7", 
+  },
+];
 
-export default function TabTwoScreen() {
-  const safeAreaInsets = useSafeAreaInsets();
-  const insets = {
-    ...safeAreaInsets,
-    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
+export default function Explore() {
+  const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
+  const [users, setUsers] = useState<typeof DEFAULT_USERS>(DEFAULT_USERS);
+
+  useFocusEffect(
+    useCallback(() => {
+      const loadCustomProfile = async () => {
+        try {
+          const savedProfile = await AsyncStorage.getItem("userProfile");
+          if (savedProfile) {
+            const { savedName, savedRole, savedDescription, savedColor } = JSON.parse(savedProfile);
+            
+            const customUser = {
+              id: "custom-profile",
+              name: savedName || "John Doe",
+              role: savedRole || "Software Developer",
+              description: savedDescription || "I love building apps and learning new technologies in my free time.",
+              color: savedColor || "#4F46E5",
+            };
+
+            setUsers([customUser, ...DEFAULT_USERS]);
+          } else {
+            setUsers(DEFAULT_USERS);
+          }
+        } catch (error) {
+          console.error("Failed to load profile in explore screen:", error);
+        }
+      };
+
+      loadCustomProfile();
+    }, [])
+  );
+
+  const renderUserCard = ({item}: { item: typeof DEFAULT_USERS[0] }) => {
+    const isExpanded = expandedUserId === item.id;
+
+    return (
+      <UserCard 
+        item={item} 
+        isExpanded={isExpanded} 
+        onPress={() => {
+          setExpandedUserId(isExpanded ? null : item.id);
+        }} 
+      />
+    );
   };
-  const theme = useTheme();
-
-  const contentPlatformStyle = Platform.select({
-    android: {
-      paddingTop: insets.top,
-      paddingLeft: insets.left,
-      paddingRight: insets.right,
-      paddingBottom: insets.bottom,
-    },
-    web: {
-      paddingTop: Spacing.six,
-      paddingBottom: Spacing.four,
-    },
-  });
 
   return (
-    <ScrollView
-      style={[styles.scrollView, { backgroundColor: theme.background }]}
-      contentInset={insets}
-      contentContainerStyle={[styles.contentContainer, contentPlatformStyle]}>
-      <ThemedView style={styles.container}>
-        <ThemedView style={styles.titleContainer}>
-          <ThemedText type="subtitle">Explore</ThemedText>
-          <ThemedText style={styles.centerText} themeColor="textSecondary">
-            This starter app includes example{'\n'}code to help you get started.
-          </ThemedText>
+    <View style={styles.container}>
+      <Text style={styles.pageTitle}>Explore Profiles</Text>
+      
+      <FlatList
+        data={users}
+        keyExtractor={(item) => item.id}
+        renderItem={renderUserCard}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+      />
 
-          <ExternalLink href="https://docs.expo.dev" asChild>
-            <Pressable style={({ pressed }) => pressed && styles.pressed}>
-              <ThemedView type="backgroundElement" style={styles.linkButton}>
-                <ThemedText type="link">Expo documentation</ThemedText>
-                <SymbolView
-                  tintColor={theme.text}
-                  name={{ ios: 'arrow.up.right.square', android: 'link', web: 'link' }}
-                  size={12}
-                />
-              </ThemedView>
-            </Pressable>
-          </ExternalLink>
-        </ThemedView>
-
-        <ThemedView style={styles.sectionsWrapper}>
-          <Collapsible title="File-based routing">
-            <ThemedText type="small">
-              This app has two screens: <ThemedText type="code">src/app/index.tsx</ThemedText> and{' '}
-              <ThemedText type="code">src/app/explore.tsx</ThemedText>
-            </ThemedText>
-            <ThemedText type="small">
-              The layout file in <ThemedText type="code">src/app/_layout.tsx</ThemedText> sets up
-              the tab navigator.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/router/introduction">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Android, iOS, and web support">
-            <ThemedView type="backgroundElement" style={styles.collapsibleContent}>
-              <ThemedText type="small">
-                You can open this project on Android, iOS, and the web. To open the web version,
-                press <ThemedText type="smallBold">w</ThemedText> in the terminal running this
-                project.
-              </ThemedText>
-              <Image
-                source={require('@/assets/images/tutorial-web.png')}
-                style={styles.imageTutorial}
-              />
-            </ThemedView>
-          </Collapsible>
-
-          <Collapsible title="Images">
-            <ThemedText type="small">
-              For static images, you can use the <ThemedText type="code">@2x</ThemedText> and{' '}
-              <ThemedText type="code">@3x</ThemedText> suffixes to provide files for different
-              screen densities.
-            </ThemedText>
-            <Image source={require('@/assets/images/react-logo.png')} style={styles.imageReact} />
-            <ExternalLink href="https://reactnative.dev/docs/images">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Light and dark mode components">
-            <ThemedText type="small">
-              This template has light and dark mode support. The{' '}
-              <ThemedText type="code">useColorScheme()</ThemedText> hook lets you inspect what the
-              user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Animations">
-            <ThemedText type="small">
-              This template includes an example of an animated component. The{' '}
-              <ThemedText type="code">src/components/ui/collapsible.tsx</ThemedText> component uses
-              the powerful <ThemedText type="code">react-native-reanimated</ThemedText> library to
-              animate opening this hint.
-            </ThemedText>
-          </Collapsible>
-        </ThemedView>
-        {Platform.OS === 'web' && <WebBadge />}
-      </ThemedView>
-    </ScrollView>
+      <ScreenNavArrows 
+        prevLink="/" prevLabel="Home" 
+        nextLink="/profile" nextLabel="Profile" 
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollView: {
-    flex: 1,
-  },
-  contentContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-  },
   container: {
-    maxWidth: MaxContentWidth,
-    flexGrow: 1,
+    flex: 1,
+    backgroundColor: "#F9FAFB",
+    paddingBottom: 60, // Give some padding at the bottom so the FlatList doesn't hide behind the arrows
   },
-  titleContainer: {
-    gap: Spacing.three,
-    alignItems: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.six,
+  pageTitle: {
+    fontSize: 28,
+    fontWeight: "bold",
+    color: "#111827",
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 10,
   },
-  centerText: {
-    textAlign: 'center',
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  linkButton: {
-    flexDirection: 'row',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.five,
-    justifyContent: 'center',
-    gap: Spacing.one,
-    alignItems: 'center',
-  },
-  sectionsWrapper: {
-    gap: Spacing.five,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-  },
-  collapsibleContent: {
-    alignItems: 'center',
-  },
-  imageTutorial: {
-    width: '100%',
-    aspectRatio: 296 / 171,
-    borderRadius: Spacing.three,
-    marginTop: Spacing.two,
-  },
-  imageReact: {
-    width: 100,
-    height: 100,
-    alignSelf: 'center',
+  listContent: {
+    padding: 20,
+    gap: 16,
   },
 });
